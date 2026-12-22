@@ -5,7 +5,7 @@
 // ===================== INICIO: escena de bosque de fantasía =====================
 // Fondo fijo cacheado (cielo, montañas, ruinas, gran árbol, montículo, helechos) + detalles vivos
 // (luciérnagas, hojas, brillo de la copa) + presentación de 2 personajes: uno básico y uno premium.
-let MENU_BG=null;
+let MENU_BG=null;RES_CLEAR.push(()=>{MENU_BG=null});
 function menuBgCanvas(){if(MENU_BG)return MENU_BG;const cv2=document.createElement('canvas');cv2.width=W*DPR;cv2.height=H*DPR;const c=cv2.getContext('2d');c.scale(DPR,DPR);c.lineCap='round';c.lineJoin='round';const r=n=>pHash(n*1.93+77);
  // cielo de atardecer y sol
  c.fillStyle=LG(c,0,0,0,H,['#f8d898','#eab070','#a8c098','#3e6e4a']);c.fillRect(0,0,W,H);pGlow(c,560,200,280,'255,244,200',.95);
@@ -101,10 +101,19 @@ addEventListener('error',e=>{console.error(e.error||e.message);notify('⚠ Algo 
 addEventListener('unhandledrejection',e=>{console.error(e.reason);notify('⚠ Algo falló: '+((e.reason&&e.reason.message)||e.reason||'error desconocido'),'err',7000)});
 let last=performance.now();
 // Paso fijo de 1/60 s: el resultado no depende de los FPS, así las repeticiones son exactas.
-function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
- try{if(scene==='game'&&G&&!CRASH){if(!G.paused&&!G.over&&G.introT>0)G.introT-=dt;else if(!G.paused&&!G.over){acc+=dt*G.speed;let n=0;while(acc>=STEP&&n<24&&!G.over){step();acc-=STEP;n++}if(n>=24)acc=0}draw()}else drawMenu(now/1000);if(cardK&&!document.getElementById('card').classList.contains('hidden'))drawCardPortrait(now/1000);animCards(now/1000);if(cmdK&&!document.getElementById('cmdcard').classList.contains('hidden'))drawCmdPortrait(now/1000)}catch(err){reportCrash(err)}
+// Gráficos: 0 = automático, 1 = alta, 2 = ahorro. En automático se baja la resolución solo si el equipo no llega a ~45 cuadros.
+let AUTO_CAP=2,NEXT_DRAW=0;const FT=[];
+function targetRes(){const base=clamp(fitScale()*DEV,1,2),g=save.opts.gfx|0;return g===1?base:g===2?Math.min(base,1)*.8:Math.min(base,AUTO_CAP)}
+function applyRes(){setRes(targetRes())}
+function autoQuality(ms){if((save.opts.gfx|0)!==0||document.hidden||ms>200)return;FT.push(ms);if(FT.length<150)return;
+ const mid=FT.slice().sort((a,b)=>a-b)[75];FT.length=0;if(mid>22&&DPR>.75){AUTO_CAP=Math.max(.75,DPR-.25);applyRes()}}
+let resTimer=0;addEventListener('resize',()=>{clearTimeout(resTimer);resTimer=setTimeout(()=>{AUTO_CAP=2;applyRes()},200)});
+function loop(now){const ms=now-last,dt=Math.min(.1,ms/1000);last=now;
+ // como máximo 60 dibujos por segundo (en pantallas de 120/144 Hz no se gasta el doble); la simulación no cambia
+ const paint=now>=NEXT_DRAW-2;if(paint)NEXT_DRAW=Math.max(NEXT_DRAW+1000/60,now-4);
+ try{if(scene==='game'&&G&&!CRASH){if(!G.paused&&!G.over&&G.introT>0)G.introT-=dt;else if(!G.paused&&!G.over){acc+=dt*G.speed;let n=0;while(acc>=STEP&&n<24&&!G.over){step();acc-=STEP;n++}if(n>=24)acc=0;autoQuality(ms)}if(paint)draw()}else if(paint)drawMenu(now/1000);if(paint){if(cardK&&!document.getElementById('card').classList.contains('hidden'))drawCardPortrait(now/1000);animCards(now/1000);if(cmdK&&!document.getElementById('cmdcard').classList.contains('hidden'))drawCmdPortrait(now/1000)}deferRun()}catch(err){reportCrash(err)}
  requestAnimationFrame(loop)}
-applyA11y();loadUnitPngs();
+applyA11y();applyRes();loadUnitPngs();
 {let msg=checkSeason();const pn=checkPassSeason();if(pn)msg=(msg?msg+'<br><br>':'')+`Terminó la temporada del pase: te entregamos automáticamente ${pn} premio${pn>1?'s':''} sin reclamar.`;if(!save.name)show('name');else if(msg)showResult('Nueva temporada',msg,null,false,true);else show('menu');if(LOAD_NOTE)setTimeout(()=>notify(LOAD_NOTE,'err',14000),300)}
 requestAnimationFrame(loop);
 // App instalable: el service worker guarda los archivos para jugar sin conexión (solo funciona servido por http o https).

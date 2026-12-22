@@ -6,7 +6,7 @@ function makeBoard(bx,by,cs,deck,isAI,lvlFn,dew){
  const m=cs*.58,w=COLS*cs,h=ROWS*cs;
  const pts=[[bx-m,by+h+cs*.15],[bx-m,by-m],[bx+w+m,by-m],[bx+w+m,by+h+cs*.15]];
  const segs=[];let L=0;for(let i=0;i<3;i++){const l=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);segs.push(l);L+=l}
- return{bx,by,cs,w,h,m,pts,segs,L,slots:Array(COLS*ROWS).fill(null),insects:[],shots:[],fx:[],queue:[],dew:dew||100,cost:10,lives:3,power:{},deck,isAI,lvl:lvlFn,kills:0,aiT:1,sel:-1,cmd:null,cmdCd:0,kk:{},pl:{},mr:{},gear:{},rel:[],skin:{},shield:0,slowRel:1}}
+ return{bx,by,cs,w,h,m,pts,segs,L,slots:Array(COLS*ROWS).fill(null),insects:[],shots:[],fx:[],queue:[],dew:dew||100,cost:10,lives:3,power:{},deck,isAI,lvl:lvlFn,kills:0,aiT:1,sel:-1,cmd:null,cmdCd:0,kk:{},pl:{},mr:{},gear:{},rel:[],skin:{},shield:0,slowRel:1,bn:{dmg:0,spd:0,gen:0,crit:0,kill:0},got:[]}}
 function posAt(b,d){let i=0;d=clamp(d,0,b.L);while(i<2&&d>b.segs[i]){d-=b.segs[i];i++}const p=b.pts[i],q=b.pts[i+1],f=d/b.segs[i];return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,Math.atan2(q[1]-p[1],q[0]-p[0])]}
 function slotXY(b,i){return[b.bx+(i%COLS)*b.cs+b.cs/2,b.by+Math.floor(i/COLS)*b.cs+b.cs/2]}
 function slotAt(b,x,y){const c=Math.floor((x-b.bx)/b.cs),r=Math.floor((y-b.by)/b.cs);return c>=0&&c<COLS&&r>=0&&r<ROWS?r*COLS+c:-1}
@@ -35,6 +35,32 @@ function blessOf(b){if(b.bless)return b.bless;const n=b.slots.length,s=((G.o.see
 function telPick(b,ins,n,key){const occ=b.slots.map((s,i)=>s?i:-1).filter(i=>i>=0),s=[];for(let k=0;k<n&&occ.length;k++)s.push(occ.splice(Math.floor(sr()*occ.length),1)[0]);ins.tel=s;ins.telK=key}
 function telTake(b,ins){const s=(ins.tel||[]).filter(i=>b.slots[i]);ins.tel=null;return s}
 function nearSlot(b,x,y){let best=-1,bd=1e9;b.slots.forEach((u,i)=>{if(!u)return;const [sx,sy]=slotXY(b,i),dd=Math.hypot(sx-x,sy-y);if(dd<bd){bd=dd;best=i}});return best}
+// v:11 = bendiciones del jardín (cada 5 oleadas se elige 1 de 3) y «llamar oleada» antes a cambio de rocío.
+const V11=()=>!!G&&!!G.o&&(G.o.v|0)>=11;
+const GARDEN={survival:1,campaign:1,custom:1,daily:1,event:1};// partidas de un solo jardín donde se aplican
+const BOONS=[
+ {k:'raiz',ic:'🌿',n:'Raíces profundas',d:'+15 % de daño a todo el jardín.',col:'#7ad04a'},
+ {k:'savia',ic:'⚡',n:'Savia veloz',d:'+12 % de cadencia a todo el jardín.',col:'#ffd23f'},
+ {k:'rocio',ic:'💧',n:'Rocío de la mañana',d:'Ganas 250 💧 y los productores dan +30 %.',col:'#6ac8ff'},
+ {k:'corazon',ic:'❤️',n:'Corazón verde',d:'Recuperas 1 corazón (máximo 5).',col:'#ff6a7a'},
+ {k:'semillas',ic:'🌱',n:'Semillas ligeras',d:'Plantar cuesta 40 💧 menos (mínimo 10).',col:'#9ae07a'},
+ {k:'brote',ic:'✨',n:'Brote dorado',d:'2 de tus plantas de fase más baja suben una fase.',col:'#ffe680'},
+ {k:'espinas',ic:'🎯',n:'Puntería de espina',d:'+8 % de golpes críticos (doble daño).',col:'#ff9a3a'},
+ {k:'escarcha',ic:'❄️',n:'Rocío helado',d:'Los insectos avanzan un 8 % más lento.',col:'#bfeaff'},
+ {k:'cosecha',ic:'🍯',n:'Cosecha dorada',d:'+25 % de rocío por cada insecto eliminado.',col:'#ffb42a'}];
+function offerBoons(){const me=G.boards[0],pool=BOONS.map((x,i)=>i).filter(i=>!(BOONS[i].k==='corazon'&&me.lives>=5)&&!(BOONS[i].k==='semillas'&&me.cost<=10)),out=[];
+ for(let n=0;n<3&&pool.length;n++)out.push(pool.splice(Math.floor(sr()*pool.length),1)[0]);G.pick=out;G.pickAt=0}
+function pickBoon(i){if(!G.pick||!(i>=0&&i<G.pick.length))return false;const b=G.boards[0],id=G.pick[i],B=b.bn,sc=b.cs/96;
+ switch(BOONS[id].k){
+  case 'raiz':B.dmg+=.15;break;case 'savia':B.spd+=.12;break;case 'rocio':b.dew+=250;B.gen+=.3;break;case 'corazon':b.lives=Math.min(5,b.lives+1);break;
+  case 'semillas':b.cost=Math.max(10,b.cost-40);break;case 'espinas':B.crit+=.08;break;case 'escarcha':b.slowRel*=.92;break;case 'cosecha':B.kill+=.25;break;
+  case 'brote':{const mx=PHV()?PH_MAX:7;for(let n=0;n<2;n++){let lo=99;for(const u of b.slots)if(u&&u.rank<lo)lo=u.rank;if(lo>=mx)break;const c=b.slots.map((u,j)=>u&&u.rank===lo?j:-1).filter(j=>j>=0),j=spick(c),u=b.slots[j];u.rank++;u.pop=.5;if(u.rank>(b.maxR||1))b.maxR=u.rank;if(u.rank>(b.mr[u.k]||0))b.mr[u.k]=u.rank;
+    const [x,y]=slotXY(b,j);for(let q=0;q<12;q++)b.fx.push({type:'spark',x,y,vx:rand(-120,120),vy:rand(-160,40),life:.6,col:'#ffe680'})}break}}
+ b.got.push(id);G.pick=null;G.pickT=0;sfx('power');return true}
+// Llamar la siguiente oleada antes de tiempo: rocío extra según los segundos que faltaban.
+const earlyGain=()=>Math.round(Math.max(0,G.waveT)*(2+.4*G.wave));
+function canEarly(){return !!G&&V11()&&!!GARDEN[G.mode]&&!G.pick&&!(G.target&&G.wave>=G.target)&&G.waveT>3&&!(G.tut<3)&&!G.over}
+function earlyWave(){if(!canEarly())return false;const g=earlyGain(),me=G.boards[0];nextWave();me.dew+=g;me.fx.push({type:'txt',x:me.bx+me.w/2,y:me.by-6,s:'+'+g+' 💧',life:1.3,col:'#9fe0ff',big:1});return true}
 function chStars(ch){const S=(save.stars||{})[ch]||[];let n=0;for(let i=0;i<10;i++)n+=S[i]||0;return n}
 // Sinergias activas de un tablero: t[rol] = nivel 0–2; all = cadencia extra global (Apoyo); gen = rocío extra (Productor).
 function synergyOf(b){const n=roleCounts(b.slots.map(s=>s&&s.k)),t={};let all=0,gen=0;
@@ -54,7 +80,7 @@ function spawnBug(b,k,hpm,d){const B=BUGS[k];const ins={k,def:B,d:d||0,hp:B.hp*h
 function firstBug(b){let best=null;for(const i of b.insects)if(!i.dead&&!(i.bur>0)&&(!best||i.d>best.d))best=i;return best}
 function strongBug(b){let best=null;for(const i of b.insects)if(!i.dead&&!(i.bur>0)&&(!best||i.hp>best.hp))best=i;return best}
 function hurt(b,ins,a,pierce){if(ins.dead||ins.curl>0||ins.bur>0)return;if(ins.markT>0)a*=1+ins.mark;if(b.cmd==='espantap'&&ins.def.fly)a*=1.15;else if(b.cmd==='tormenta'&&ins.slowT>0)a*=1.1;if(!pierce&&ins.armor)a=Math.max(a*.25,a-ins.armor);if(ins.sh>0){const ab=Math.min(ins.sh,a);ins.sh-=ab;a-=ab}ins.hp-=a;if(!DOT)ins.hit=.08;dmgNum(b,ins,a);if(ins.hp<=0)kill(b,ins)}
-function kill(b,ins){if(ins.dead)return;ins.dead=true;b.kills++;if(audible(b))sfx('kill');b.kk[ins.k]=(b.kk[ins.k]||0)+1;if(b.cmd==='brujo')b.dew+=1;const rw=Math.round(ins.def.rw*1.4*(1+.1*(G.wave-1)));b.dew+=rw;
+function kill(b,ins){if(ins.dead)return;ins.dead=true;b.kills++;if(audible(b))sfx('kill');b.kk[ins.k]=(b.kk[ins.k]||0)+1;if(b.cmd==='brujo')b.dew+=1;const rw=Math.round(ins.def.rw*1.4*(1+.1*(G.wave-1))*(1+b.bn.kill));b.dew+=rw;if(b===G.boards[0]&&!G.duel&&G.mode!=='auto'&&b.fx.length<150){const [x,y]=posAt(b,ins.d);b.fx.push({type:'dewfly',x,y:y-14,life:.65,max:.65})}
  const [x,y]=posAt(b,ins.d);deathFx(b,ins,x,y);if(ins.def.stink)stinkFx(b,x,y);b.fx.push({type:'txt',x,y:y-10,s:'+'+rw,life:.8,col:'#9fe0ff'});
  for(let n=0;n<7;n++)b.fx.push({type:'spark',x,y,vx:rand(-90,90),vy:rand(-120,30),life:.45,col:ins.def.boss?'#ffcf4a':'#cfa'});
  if(ins.def.split)for(let n=0;n<2;n++)spawnBug(b,'cria',ins.max/BUGS.cucaracha.hp*.9,Math.max(0,ins.d-8-n*14))}
@@ -83,13 +109,13 @@ function updBoard(b,dt){
  const CMc=b.cmd&&CMDS[b.cmd];let cS=CMc&&CMc.gS||0,cD=CMc&&CMc.gD||0;if(b.bSpdT>0){b.bSpdT-=dt;cS+=b.bSpd}if(b.bDmgT>0){b.bDmgT-=dt;cD+=b.bDmg}if(b.critT>0)b.critT-=dt;
  for(let i=0;i<b.slots.length;i++){const u=b.slots[i];if(!u)continue;if(u.pop>0)u.pop-=dt;if(u.af>0)u.af-=dt;if(u.stun>0){u.stun-=dt;continue}
   let spd=1,bD=0;const col=i%COLS,row=Math.floor(i/COLS);for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const c2=col+dc,r2=row+dr;if(c2<0||c2>=COLS||r2<0||r2>=ROWS)continue;const n=b.slots[r2*COLS+c2];if(n&&n.rank>=5&&PHV())spd+=.08;if(n&&n.k==='sol')spd+=.08*n.rank;else if(n&&UT[n.k].bspd)spd+=UT[n.k].bspd*n.rank;if(n&&UT[n.k].bdmg)bD+=(n.k==='lavanda'&&V8()?LAV8:UT[n.k].bdmg)*n.rank}
-  const bl=BL&&BL.t.includes(i)?BLESS[BL.bio]:null;if(bl&&bl.spd)spd*=1+bl.spd;if(gS||cS)spd*=(1+gS)*(1+cS);if(SY){const r=synRole(UT[u.k].r),t=SY.t[r];if(t&&SYN[r].spd)spd*=1+SYN[r].spd[t-1];if(SY.all)spd*=1+SY.all}if(u.slowT>0){u.slowT-=dt;spd*=.5}
-  if(i===b.sel&&!b.isAI){const U=UT[u.k];let dm=bD||gD||cD?unitDmg(b,u)*(1+bD+gD)*(1+cD):unitDmg(b,u);if(SY){const r=synRole(U.r),t=SY.t[r];if(t&&SYN[r].dmg)dm*=1+SYN[r].dmg[t-1]}if(bl&&bl.dmg)dm*=1+bl.dmg;
+  const bl=BL&&BL.t.includes(i)?BLESS[BL.bio]:null;if(bl&&bl.spd)spd*=1+bl.spd;if(b.bn.spd)spd*=1+b.bn.spd;if(gS||cS)spd*=(1+gS)*(1+cS);if(SY){const r=synRole(UT[u.k].r),t=SY.t[r];if(t&&SYN[r].spd)spd*=1+SYN[r].spd[t-1];if(SY.all)spd*=1+SY.all}if(u.slowT>0){u.slowT-=dt;spd*=.5}
+  if(i===b.sel&&!b.isAI){const U=UT[u.k];let dm=bD||gD||cD?unitDmg(b,u)*(1+bD+gD)*(1+cD):unitDmg(b,u);if(SY){const r=synRole(U.r),t=SY.t[r];if(t&&SYN[r].dmg)dm*=1+SYN[r].dmg[t-1]}if(bl&&bl.dmg)dm*=1+bl.dmg;if(b.bn.dmg)dm*=1+b.bn.dmg;
    const iv=U.int/(1+.08*(u.rank-1))/(1+.1*gc(b,u.k,'veloz'))/(PHV()?PH_S[Math.min(u.rank,5)]:1);u.ui={dm,rate:spd/iv,bD,stun:u.stun>0}}
-  if(u.k==='rocio'){u.gen-=dt;if(u.gen<=0){u.gen=6;const g=Math.round(3*u.rank*(b.cmd==='lluvia'?1.5:1)*(b.cmd==='alquimista'?1.3:1)*(SY?1+SY.gen:1)*(bl&&bl.gen?1+bl.gen:1));b.dew+=g;const [x,y]=slotXY(b,i);b.fx.push({type:'txt',x,y:y-30*sc,s:'+'+g,life:.9,col:'#9fe0ff'})}}
-  else if(UT[u.k].gen){u.gen-=dt;if(u.gen<=0){u.gen=6;const g=Math.round(UT[u.k].gen*u.rank*(b.cmd==='lluvia'?1.5:1)*(b.cmd==='alquimista'?1.3:1)*(SY?1+SY.gen:1)*(bl&&bl.gen?1+bl.gen:1));b.dew+=g;const [x,y]=slotXY(b,i);b.fx.push({type:'txt',x,y:y-30*sc,s:'+'+g,life:.9,col:'#ffe680'})}}
+  if(u.k==='rocio'){u.gen-=dt;if(u.gen<=0){u.gen=6;const g=Math.round(3*u.rank*(b.cmd==='lluvia'?1.5:1)*(b.cmd==='alquimista'?1.3:1)*(SY?1+SY.gen:1)*(bl&&bl.gen?1+bl.gen:1)*(1+b.bn.gen));b.dew+=g;const [x,y]=slotXY(b,i);b.fx.push({type:'txt',x,y:y-30*sc,s:'+'+g,life:.9,col:'#9fe0ff'})}}
+  else if(UT[u.k].gen){u.gen-=dt;if(u.gen<=0){u.gen=6;const g=Math.round(UT[u.k].gen*u.rank*(b.cmd==='lluvia'?1.5:1)*(b.cmd==='alquimista'?1.3:1)*(SY?1+SY.gen:1)*(bl&&bl.gen?1+bl.gen:1)*(1+b.bn.gen));b.dew+=g;const [x,y]=slotXY(b,i);b.fx.push({type:'txt',x,y:y-30*sc,s:'+'+g,life:.9,col:'#ffe680'})}}
   u.cd-=dt*spd;if(u.cd<=0){const U=UT[u.k],tg=U.tgt==='strong'?strongBug(b):firstBug(b);if(tg){u.cd=U.int/(1+.08*(u.rank-1))/(1+.1*gc(b,u.k,'veloz'))/(PHV()?PH_S[Math.min(u.rank,5)]:1);const [x,y]=slotXY(b,i);
-   let dm=bD||gD||cD?unitDmg(b,u)*(1+bD+gD)*(1+cD):unitDmg(b,u);if(SY){const r=synRole(U.r),t=SY.t[r];if(t&&SYN[r].dmg)dm*=1+SYN[r].dmg[t-1]}if(bl&&bl.dmg)dm*=1+bl.dmg;if(b.critT>0&&sr()<(V8()?.35:.25)+.02*((b.cmdLv||1)-1)){dm*=3;b._cr=1;b.fx.push({type:'txt',x,y:y-38*sc,s:'¡CRÍTICO!',life:.6,col:'#ff9aff'})}else if(PHV()&&u.rank>=4&&sr()<(u.rank>=5?.2:.1)){dm*=u.rank>=5?2.5:2;b._cr=1}
+   let dm=bD||gD||cD?unitDmg(b,u)*(1+bD+gD)*(1+cD):unitDmg(b,u);if(SY){const r=synRole(U.r),t=SY.t[r];if(t&&SYN[r].dmg)dm*=1+SYN[r].dmg[t-1]}if(bl&&bl.dmg)dm*=1+bl.dmg;if(b.bn.dmg)dm*=1+b.bn.dmg;if(b.bn.crit&&sr()<b.bn.crit){dm*=2;b._cr=1}if(b.critT>0&&sr()<(V8()?.35:.25)+.02*((b.cmdLv||1)-1)){dm*=3;b._cr=1;b.fx.push({type:'txt',x,y:y-38*sc,s:'¡CRÍTICO!',life:.6,col:'#ff9aff'})}else if(PHV()&&u.rank>=4&&sr()<(u.rank>=5?.2:.1)){dm*=u.rank>=5?2.5:2;b._cr=1}
    if(U.m)fireNew(b,u,tg,x,y-20*sc,dm,sc);else b.shots.push({x,y:y-20*sc,tg,k:u.k,rank:u.rank,dmg:dm,bb:1+.15*gc(b,u.k,'certero'),cr:b._cr|0});
    if(bl&&bl.burn){tg.pDps=Math.max(tg.pDps,dm*.15);tg.pT=Math.max(tg.pT,2)}b._cr=0;if(audible(b))sfx('shot',u.k);u.pop=.12;u.af=.3}else u.cd=0}}
  for(const s of b.shots){if(s.tg.dead){s.tg=firstBug(b);if(!s.tg){s.dead=true;continue}}
@@ -210,7 +236,7 @@ function newGame(o){
  if(o.mode==='tutorial')G.tut=0;
  scene='game';acc=0;AU.mode='game';hideAll()}
 // v:2 = partidas con comandante; v:3 = rotación de 6 jefes. Las repeticiones antiguas se siguen reproduciendo igual.
-function baseOpts(mode,extra){const UP=upSnap(mode);return Object.assign({v:10,...(UP?{up:UP}:{}),cmdLv:save.cmd?save.cmdLv[save.cmd]||1:1,mode,seed:newSeed(),deck:save.deck.slice(),lv:Object.assign({},save.lv),speed:save.opts.spd,cmd:save.cmd&&cmdOn(save.cmd)?save.cmd:null,
+function baseOpts(mode,extra){const UP=upSnap(mode);return Object.assign({v:11,...(UP?{up:UP}:{}),cmdLv:save.cmd?save.cmdLv[save.cmd]||1:1,mode,seed:newSeed(),deck:save.deck.slice(),lv:Object.assign({},save.lv),speed:save.opts.spd,cmd:save.cmd&&cmdOn(save.cmd)?save.cmd:null,
  gear:featOn('gear')?Object.fromEntries(save.deck.filter(k=>save.eq[k]).map(k=>[k,save.eq[k].filter(Boolean)])):{},rel:featOn('relics')?save.relEq.slice():[],skin:Object.assign({},save.skin)},extra)}
 function banner(s,sub,t){G.banner={s,sub,t:t||2.6}}
 // ============ AUTO-BATALLA (fase 5) ============
@@ -324,6 +350,7 @@ function modeLabel(o){if(o.mode==='campaign')return `Campaña · ${CHAPTERS[o.ch
  if(o.mode==='mirror'&&o.mirror)return `Rival espejo · ${o.mirror.name}`;return MODE_N[o.mode]||o.mode}
 // Acciones del jugador: se aplican y, si funcionan, se graban con el número de paso para la repetición.
 function applyAct(a){if(G.mode==='auto')return autoAct(a);const me=G.boards[a.p||0];
+ if(a.a==='boon')return V11()&&pickBoon(a.i);if(G.pick)return false;if(a.a==='early')return earlyWave();
  if(G.mode==='sandbox'){
   if(a.a==='place'){if(me.slots[a.i]||!UT[a.k])return false;me.slots[a.i]={k:a.k,rank:clamp(a.r|0,1,PHV()?PH_MAX:7),cd:.3,gen:6,pop:.4};return true}
   if(a.a==='rm'){if(!me.slots[a.i])return false;me.slots[a.i]=null;return true}
@@ -334,7 +361,9 @@ function applyAct(a){if(G.mode==='auto')return autoAct(a);const me=G.boards[a.p|
  if(a.a==='sellU'&&V10())return pruneU(me,a.i);if(a.a==='s')return summon(me);if(a.a==='m')return merge(me,a.i,a.j);if(a.a==='p')return powerUp(me,a.k);if(a.a==='c')return useCmd(me);return false}
 function doAct(a){if(!G||G.replay||G.over||G.paused)return false;const ok=applyAct(a);if(ok)G.acts.push(Object.assign({f:G.f},a));return ok}
 const STEP=1/60;
-function step(){if(G.replay){const A=G.replay.acts;while(G.ai<A.length&&A[G.ai].f<=G.f){applyAct(A[G.ai]);G.ai++}}update(STEP);G.f++}
+function step(){if(G.replay){const A=G.replay.acts;while(G.ai<A.length&&A[G.ai].f<=G.f){applyAct(A[G.ai]);G.ai++}}
+ if(G.pick)return;// eligiendo bendición: el jardín se congela
+ update(STEP);G.f++}
 
 // Composición de las oleadas: qué insectos pueden salir en la oleada w (orden fijo, lo usa el azar de genWave).
 function waveCfg(){return{be:G.o.bossEvery||5,bl:G.o.bosses||(G.o.v>=7?BOSSES9:G.o.v>=3?BOSSES6:BOSSES),cm:G.o.countMul||1}}
@@ -360,7 +389,7 @@ function nextWave(){G.wave++;const w=G.wave;
  const bossE=list.find(e=>BUGS[e.k].boss);
  const eliE=list.find(e=>BUGS[e.k].elite);if(bossE){banner(`Oleada ${w}: ¡JEFE!`,BUGS[bossE.k].n,2.2);sfx('boss')}else if(eliE){banner(`Oleada ${w}: ¡Semijefe!`,BUGS[eliE.k].n,2);sfx('elite')}else if(w>1)sfx('wave');
  for(const b of G.boards){list.forEach(e=>b.queue.push({at:G.t+e.delay,k:e.k,hpm:G.hpm}));if(w>1)b.dew+=(20+w*5)*(b.rel.includes('gota')?1.15:1);if(b.cmd==='oraculo')b.dew+=15}
- G.waveT=bossE?G.interval+12:G.interval}
+ G.waveT=bossE?G.interval+12:G.interval;if(V11()&&GARDEN[G.mode]&&w>1&&(w-1)%5===0)offerBoons()}
 function update(dt){const g=G;if(g.over)return;if(g.mode==='auto')return autoUpdate(dt);g.t+=dt;if(g.banner){g.banner.t-=dt;if(g.banner.t<=0)g.banner=null}
  const solo=!g.duel;
  if(g.tut!==undefined&&g.tut<3){const me=g.boards[0];

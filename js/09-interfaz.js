@@ -70,10 +70,12 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(scene!=='game'||!G||
  if(G.replay)return;
  if(G.mode==='auto'){autoDown(x,y,e);return}
  if(G.mode==='versus'){vsDown(x,y,e);return}
+ if(G.pick){for(let i=0;i<G.pick.length;i++)if(inR(x,y,BOON_R(i))){doAct({a:'boon',i});break}return}
+ if(canEarly()&&inR(x,y,EARLY_BTN)){doAct({a:'early'});return}
  if(G.mode==='sandbox'&&sbxDown(x,y))return;
  const ct=controls();if(inR(x,y,ct.sum)){doAct({a:'s'});me.sel=-1;return}
  if(ct.cmd&&inR(x,y,ct.cmd)){doAct({a:'c'});return}
- if(V10()&&inR(x,y,compostR())){if(me.sel>=0){doAct({a:'sellU',i:me.sel});me.sel=-1}return}
+ if(V10()&&G.mode!=='sandbox'&&inR(x,y,compostR())){if(me.sel>=0){doAct({a:'sellU',i:me.sel});me.sel=-1}return}
  for(const cd of ct.cards)if(inR(x,y,cd)){doAct({a:'p',k:cd.k});return}
  const i=slotAt(me,x,y);if(i<0){me.sel=-1;return}
  if(me.sel>=0&&me.sel!==i&&placeAct(me,me.sel,i)){me.sel=-1;return}
@@ -81,9 +83,11 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(scene!=='game'||!G||
 cv.addEventListener('pointermove',e=>{if(!G||!G.drag)return;const [x,y]=pos(e);G.drag.x=x;G.drag.y=y;if(Math.hypot(x-G.drag.sx,y-G.drag.sy)>10)G.drag.moved=true});
 cv.addEventListener('pointerup',e=>{if(!G||!G.drag)return;const [x,y]=pos(e);const d=G.drag,me=G.boards[d.p||0];G.drag=null;
  if(d.moved){if(G.mode==='auto'){if(inR(x,y,AUTO_UI.sell))doAct({a:'sell',i:d.from});else{const j=slotAt(me,x,y);if(j>=0&&j!==d.from)doAct(me.slots[j]?{a:'m',i:d.from,j}:{a:'mv',i:d.from,j})}}
-  else if(V10()&&!d.p&&inR(x,y,compostR()))doAct({a:'sellU',i:d.from});else{const j=slotAt(me,x,y);if(j>=0&&j!==d.from)placeAct(me,d.from,j,d.p)}me.sel=-1}else me.sel=me.sel===d.from?-1:d.from});
+  else if(V10()&&G.mode!=='sandbox'&&!d.p&&inR(x,y,compostR()))doAct({a:'sellU',i:d.from});else{const j=slotAt(me,x,y);if(j>=0&&j!==d.from)placeAct(me,d.from,j,d.p)}me.sel=-1}else me.sel=me.sel===d.from?-1:d.from});
 addEventListener('keydown',e=>{if(scene!=='game'||!G||G.over)return;if((e.key==='Escape'||e.key==='p')&&!G.paused){G.paused=true;show('pause');e.brHandled=1;return}
  if(G.introT>0&&!G.paused){if(e.key===' '||e.key==='Enter'){e.preventDefault();skipIntro()}return}
+ if(G.pick&&!G.paused&&!G.replay){const d=/^(?:Digit|Numpad)([1-3])$/.exec(e.code);if(d){e.preventDefault();doAct({a:'boon',i:+d[1]-1})}return}
+ if(e.code==='KeyN'&&!G.paused&&canEarly()){doAct({a:'early'});return}
  if(G.mode==='versus'){if(!G.paused&&!G.replay)vsKey(e);return}
  if(e.key===' '&&!G.paused){e.preventDefault();doAct({a:'s'})}
  if((e.key==='q'||e.key==='Q')&&!G.paused)doAct({a:'c'});
@@ -213,6 +217,7 @@ function showOptions(){updInstall();document.getElementById('optName').value=sav
  const SP=[1,1.5,2];mk('optSpd',SP.map(v=>'x'+v),Math.max(0,SP.indexOf(save.opts.spd)),i=>save.opts.spd=SP[i]);
  document.getElementById('optFlash').classList.toggle('on',!!save.opts.noFlash);document.getElementById('optCb').classList.toggle('on',!!save.opts.cb);
  mk('optTs',['Normal','Grande','Muy grande'],save.opts.ts||0,i=>{save.opts.ts=i;applyA11y()});
+ mk('optGfx',['Automática','Alta','Ahorro'],save.opts.gfx||0,i=>{save.opts.gfx=i;AUTO_CAP=2;applyRes()});
  mk('optArt',['Dibujo del juego','Ilustraciones (5 personajes)'],save.opts.art||0,setArt);
  mk('optBio',['Según el nivel',...BIOMES],save.opts.bio||0,i=>save.opts.bio=i);
  for(const [id,k] of [['vVol','vol'],['vMus','mus'],['vFx','fx']]){const el=document.getElementById(id);el.value=Math.round(save.opts[k]*100);document.getElementById(id+'L').textContent=el.value+'%'}
@@ -264,9 +269,9 @@ const campUnlock=k=>LEVELS.findIndex(L=>L.un===k);
 // Miniaturas vivas en Mazo y colección: respiran y hacen un ataque de muestra cada 3 s (a 30 cuadros/s, solo si se ven).
 const LIVECARDS=[];
 function animCards(t){for(let j=LIVECARDS.length-1;j>=0;j--)if(!LIVECARDS[j].cv.isConnected)LIVECARDS.splice(j,1);if(!LIVECARDS.length||((animCards.f=(animCards.f||0)+1)%2))return;
- LIVECARDS.forEach((L,i)=>{if(!L.cv.offsetParent)return;const c2=L.cv.getContext('2d'),z=2*L.size/76;c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,L.cv.width,L.cv.height);c2.setTransform(z,0,0,z,0,0);const ph=(t/3+i*.21)%1,af=ph<.1?.3-ph*3:0;drawUnit(c2,L.k,38,40,.5,t+i,0,0,save.skin[L.k],af)})}
+ LIVECARDS.forEach((L,i)=>{if(!L.cv.dataset.ready||!L.cv.offsetParent)return;const c2=L.cv.getContext('2d'),z=2*L.size/76;c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,L.cv.width,L.cv.height);c2.setTransform(z,0,0,z,0,0);const ph=(t/3+i*.21)%1,af=ph<.1?.3-ph*3:0;drawUnit(c2,L.k,38,42,.6,t+i,0,0,save.skin[L.k],af)})}
 function charCard(k,size){const U=UT[k],T=TIERS[tierOf(k)],un=save.unlocked.includes(k),d=document.createElement('div');d.className='ccard'+(un?'':' lk');d.style.setProperty('--tc',T.col);
- const pc=document.createElement('canvas');pc.width=(size||76)*2;pc.height=(size||76)*2;const c2=pc.getContext('2d');c2.scale(2*(size||76)/76,2*(size||76)/76);drawUnit(c2,k,38,40,.5,0,0,0,save.skin[k]);if(un)LIVECARDS.push({cv:pc,k,size:size||76});d.appendChild(pc);
+ const pc=document.createElement('canvas');pc.width=(size||76)*2;pc.height=(size||76)*2;const c2=pc.getContext('2d');c2.scale(2*(size||76)/76,2*(size||76)/76);defer(()=>{drawUnit(c2,k,38,42,.6,0,0,0,save.skin[k]);pc.dataset.ready=1},pc);if(un)LIVECARDS.push({cv:pc,k,size:size||76});d.appendChild(pc);
  d.insertAdjacentHTML('beforeend',`<span class="ri">${ROLES[U.r].ic}</span>${save.deck.includes(k)?'<span class="dk">✔</span>':''}<div class="nm">${un?'':'🔒 '}${U.n}</div><div class="lv">${un?`Nivel ${plv(k)}/10`:T.n}</div>`);
  d.onclick=()=>showCard(k,'deck');return d}
 function showDeck(){const tb=document.getElementById('deckTabs');tb.innerHTML='';
@@ -312,7 +317,7 @@ function showCmds(){const fl=document.getElementById('cmdFilter');fl.innerHTML='
  for(const [id,lab] of [['all',`Todos (${own}/16)`],['cobre','Cobre'],['plata','Plata'],['oro','Oro'],['leyenda','Legendario']]){const b=document.createElement('button');b.className='small tog'+(cmdFilter===id?' on':'');b.textContent=lab;if(TIERS[id])b.style.borderColor=TIERS[id].col;b.onclick=()=>{cmdFilter=id;showCmds()};fl.appendChild(b)}
  const g=document.getElementById('cmdGrid');g.innerHTML='';
  for(const k of CMDK){const C=CMDS[k],T=TIERS[C.t];if(cmdFilter!=='all'&&C.t!==cmdFilter)continue;const own2=save.cmds.includes(k),d=document.createElement('div');d.className='mcd'+(own2?'':' lk');d.style.setProperty('--tc',T.col);
-  const pc=document.createElement('canvas');pc.width=pc.height=128;pc.getContext('2d').drawImage(bustSprite(k),0,0,128,128);d.appendChild(pc);
+  const pc=document.createElement('canvas');pc.width=pc.height=128;defer(()=>pc.getContext('2d').drawImage(bustSprite(k),0,0,128,128),pc);d.appendChild(pc);
   d.insertAdjacentHTML('beforeend',`<div><b>${own2?'':'🔒 '}${C.n}</b><span style="color:${T.col};font-weight:700">${T.n}</span> · ${C.ic} ${C.an}<br>${own2?`Nivel ${save.cmdLv[k]||1}/10`:'No lo tienes'}</div>${save.cmd===k?'<span class="sel">✔</span>':''}`);
   d.onclick=()=>showCmdCard(k);g.appendChild(d)}
  show('cmds')}
@@ -342,7 +347,7 @@ function bugInfo(B){const t=[];if(B.boss)t.push('Jefe: si llega al final pierdes
  const sp=B.t<=14?'muy rápido':B.t<=20?'rápido':B.t<=26?'normal':'lento';return{sp,t}}
 function showAlbum(tab){document.getElementById('albP').classList.toggle('on',tab==='plants');document.getElementById('albI').classList.toggle('on',tab==='bugs');
  const g=document.getElementById('albGrid');g.innerHTML='';const st=save.stats;
- const card=(draw,html,dark)=>{const d=document.createElement('div');d.className='item';const pc=document.createElement('canvas');pc.width=128;pc.height=128;const c2=pc.getContext('2d');c2.scale(2,2);draw(c2);if(dark){c2.globalCompositeOperation='source-atop';c2.fillStyle='#46584c';c2.fillRect(0,0,64,64);c2.globalCompositeOperation='source-over'}d.appendChild(pc);d.insertAdjacentHTML('beforeend',html);g.appendChild(d)};
+ const card=(draw,html,dark)=>{const d=document.createElement('div');d.className='item';const pc=document.createElement('canvas');pc.width=128;pc.height=128;const c2=pc.getContext('2d');c2.scale(2,2);defer(()=>{draw(c2);if(dark){c2.globalCompositeOperation='source-atop';c2.fillStyle='#46584c';c2.fillRect(0,0,64,64);c2.globalCompositeOperation='source-over'}},pc);d.appendChild(pc);d.insertAdjacentHTML('beforeend',html);g.appendChild(d)};
  if(tab==='plants')ALL.forEach(k=>{const U=UT[k],un=save.unlocked.includes(k);
   card(c2=>drawUnit(c2,k,32,30,.62,0,0,0),`<div class="nm">${U.n}</div><div>${un?U.d:'🔒 Se desbloquea en la campaña'}</div>`
    +(un?`<div class="st">Daño base ${U.dmg} · ${(1/U.int).toFixed(2)} disparos/s<br>Mejora permanente: nivel ${plv(k)}/10<br>Plantadas: ${st.pl[k]||0} · Fusión máxima: ${st.mr[k]?'nivel '+st.mr[k]:'—'}</div>`:''),!un)});
@@ -353,7 +358,10 @@ function showAlbum(tab){document.getElementById('albP').classList.toggle('on',ta
  show('album')}
 
 // ===== Inventario =====
-function miniCanvas(draw,px){const pc=document.createElement('canvas');pc.width=px*2;pc.height=px*2;const c2=pc.getContext('2d');c2.scale(2,2);draw(c2);return pc}
+// Las miniaturas se pintan poco a poco (unos milisegundos por cuadro): las pantallas abren al instante.
+const DEFER=[];function defer(fn,cv){DEFER.push([fn,cv])}
+function deferRun(){if(!DEFER.length||scene==='game')return;const t0=performance.now();do{const [fn,cv]=DEFER.shift();if(!cv||cv.isConnected)fn()}while(DEFER.length&&performance.now()-t0<9)}
+function miniCanvas(draw,px){const pc=document.createElement('canvas');pc.width=px*2;pc.height=px*2;const c2=pc.getContext('2d');c2.scale(2,2);defer(()=>draw(c2),pc);return pc}
 function drawChest(c,x,y,col,open,s){c.save();c.translate(x,y);c.scale(s,s);
  E(c,0,4,46,8);c.fillStyle='rgba(0,0,0,.3)';c.fill();
  RRp(c,-40,-38,80,40,7);P(c,LG(c,0,-38,0,2,['#a8703a','#6b4420']),3);

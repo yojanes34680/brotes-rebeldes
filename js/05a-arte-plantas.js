@@ -3,7 +3,7 @@
 // cresta, espalda, brazo trasero, piernas, torso, cabeza, iris, expresión y tocado.
 // Tres etapas morfológicas: I = Fase 1 (brote), II = Fases 2–3, III = Fases 4–5.
 // Todo lo animado usa el tiempo visual y pHash: NUNCA sr() ni G.rng (la simulación no cambia).
-const RIG={},RIG_R=2.4,RCW=300,RCH=300,ROX=150,ROY=250,RT3=2.5,NECK_Y=-57,HEAD_S=1.15;
+const RIG={},RIG_R=2.4,RCW=180,RCH=230,ROX=90,ROY=200,RT3=2.5,NECK_Y=-57,HEAD_S=1.15;
 const charStage=r=>r>=4?3:r>=2?2:r===1?1:2;// rango 0 (cartas, menús) = diseño completo de etapa II
 const RIG_NOST={};
 // Etapa I: brote compacto con arma de madera. II: guerrero (+20 % de tamaño, hombreras de corteza, capa corta).
@@ -15,7 +15,7 @@ function stageLook(k,st){const L=JSON.parse(JSON.stringify(LOOK[k])),U=UT[k]||{}
  else{L.collar=1;if(st===2){if(L.b.t!=='armor')L.paul='bark';if(!L.bk)L.bk={t:'cape',c:cshift(L.b.col,-.12),c2:L.b.dk}}
   else{L.paul=L.b.t!=='armor';L.wings=U.shot||'#ffe680';if(H.t==='flower'&&!H.ring2)H.ring2=cshift(H.pc,.28);if(!H.glow)H.glow=U.shot}}
  return L}
-function rigCanvas(){const A=document.createElement('canvas');A.width=RCW*RIG_R;A.height=RCH*RIG_R;const c=A.getContext('2d');c.scale(RIG_R,RIG_R);c.translate(ROX,ROY);c.lineJoin='round';c.lineCap='round';return [A,c]}
+function rigCanvas(){const A=document.createElement('canvas');A.width=RCW*RIG_R;A.height=RCH*RIG_R;const c=A.getContext('2d',{willReadFrequently:true});c.scale(RIG_R,RIG_R);c.translate(ROX,ROY);c.lineJoin='round';c.lineCap='round';return [A,c]}
 // Recorta la pieza a su caja (con contorno opcional) y aplica el filtro del aspecto.
 function rigCrop(A,ol,filter){const R=RIG_R,Q=8,sw=Math.ceil(A.width/Q),sh=Math.ceil(A.height/Q);
  // caja aproximada con una copia pequeña (rápido), luego se recorta y se contornea solo esa zona
@@ -98,6 +98,12 @@ function rigParts(k,st,skin){const key=k+'|'+st+'|'+(skin||'');if(RIG[key])retur
  P.topY=NECK_Y+((I.top-(S&&S.crown?17:0))-NECK_Y)*HEAD_S;
  return RIG[key]=P}
 const P_=(c,f,lw)=>P(c,f,lw);
+// Iris recortados dentro del blanco de cada ojo, ya compuestos por dirección de la mirada (evita recortar en cada cuadro).
+function eyesSprite(P,lx,ly){const qx=Math.round(clamp(lx,-1,1)*3),qy=Math.round(clamp(ly,-1,1)*2),key=qx*10+qy;const M=P.look||(P.look={});if(M[key])return M[key];
+ const E2=P.eyes,G=P.G,R=RIG_R,x0=Math.min(...E2.map(e=>e.x-e.rx))-1,x1=Math.max(...E2.map(e=>e.x+e.rx))+1,hh=Math.max(...E2.map(e=>e.ry))+1,w=x1-x0,h=hh*2;
+ const cv2=document.createElement('canvas');cv2.width=Math.ceil(w*R);cv2.height=Math.ceil(h*R);const c=cv2.getContext('2d');c.setTransform(R,0,0,R,-x0*R,-(G.ey-hh)*R);
+ for(const e of E2){const ix=e.x+e.rx*(.06+.24*qx/3),iy=G.ey+e.ry*(.1+.24*qy/2),r=P.iris.rad*e.ir/P.irMax;c.save();E(c,e.x,G.ey,e.rx,e.ry);c.clip();c.drawImage(P.iris.img,ix-r,iy-r,r*2,r*2);c.restore()}
+ return M[key]={img:cv2,x:x0,y:G.ey-hh,w:cv2.width/R,h:cv2.height/R}}
 function rigExpr(P,ex){return P.ex[ex]||(P.ex[ex]=rigPart(c=>{c.translate(RT3,0);exprLayer(c,P.L,P.G,ex)},0,P.F))}
 // Precalienta las piezas (por ejemplo las del mazo al empezar una partida) para no trabar el primer cuadro.
 function rigWarm(keys,skins,stages){for(const k of keys)for(const st of stages||[1]){const P=rigParts(k,st,skins&&skins[k]);rigExpr(P,'idle');rigExpr(P,'blink')}}
@@ -130,13 +136,12 @@ function drawChar(c,k,x,y,s,t,rank,pop,skin,af,face,st){if(UNIT_IMG[k]&&artPng()
  // metamorfosis (0,55 s): capullo de luz → onda → rebote heroico
  let mS=1,cov=0;if(mo>0){if(mo<.35){const f=mo/.35;mS=1-.25*f;cov=f}else{const f=(mo-.35)/.65;mS=1+.32*Math.sin(f*Math.PI)*(1-f*.6);cov=Math.max(0,1-f*3);ex='cel'}}
  if(mo>0&&mo<.95){const f=Math.sin(mo/.95*Math.PI);iy-=15*f;rot+=Math.sin(mo*Math.PI*3)*.1*f}// se eleva 15 px girando
- c.save();c.translate(x,y+36*s);c.scale(face,1);E(c,0,0,24*s*(L.idle==='float'?.72:1),6*s);c.fillStyle='rgba(0,0,0,.3)';c.fill();
+ c.save();c.translate(x,y+36*s);c.scale(face,1);shadow(c,0,0,24*s*(L.idle==='float'?.72:1),6*s,.3);
  c.scale(S,S);tierBack(c,tier,t);phaseBack(c,rank,t,U.shot,P.topY);c.translate(ix,iy);c.rotate(rot);c.scale(sx*(1+p*.18)*mS,sy*(1-p*.1)*mS*(mo>.35&&mo<.6?1.08:1));
  if(L.atk==='flash'&&a>0){c.globalAlpha=a*.55;circ(c,0,-70,62,U.shot);c.globalAlpha=1}
  if(L.fx==='glow'){c.globalAlpha=.22+.1*Math.sin(t*2.5)+a*.3;circ(c,0,-66,56,L.fxc||'#fff');c.globalAlpha=1}
  const dens=S*DPR*Math.max(sx,sy)*(1+p*.18)*mS*1.15;
- if(P.wing){const fl=still?0:Math.sin(ph*3.2)*.09+a*.12;if(!still){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.28+.14*Math.sin(ph*2.2);const R2=64;c.drawImage(glowSprite(U.shot),-R2,-72-R2,R2*2,R2*2);c.restore()}
-  for(const sd of [1,-1]){c.save();c.scale(sd,1);c.translate(6,-52);c.rotate(-fl);c.translate(-6,52);rp(c,P.wing,dens);c.restore()}}
+ if(P.wing){const fl=still?0:Math.sin(ph*3.2)*.09+a*.12;  for(const sd of [1,-1]){c.save();c.scale(sd,1);c.translate(6,-52);c.rotate(-fl);c.translate(-6,52);rp(c,P.wing,dens);c.restore()}}
  if(P.back){c.save();c.translate(0,-55);c.rotate(-lag*.012);c.translate(0,55);rp(c,P.back,dens);c.restore()}
  c.save();c.translate(-14,-46);c.rotate(armSw*.6+lag*.03-wa*.15);c.translate(14,46);rp(c,P.armB,dens);c.restore();
  rp(c,P.legs,dens);
@@ -144,11 +149,10 @@ function drawChar(c,k,x,y,s,t,rank,pop,skin,af,face,st){if(UNIT_IMG[k]&&artPng()
  // cabeza: pivota en el cuello, sigue al objetivo y queda un poco por detrás del cuerpo (inercia)
  const hd=dens*HEAD_S;c.save();c.translate(RT3,NECK_Y+lag*.35);c.rotate(hr+lag*.012);c.scale(HEAD_S,HEAD_S);c.translate(-RT3,-NECK_Y);
  rp(c,P.head,hd);
- if(ex==='idle'||ex==='ant'||ex==='atk'){const G=P.G;for(const e of P.eyes){const ixx=e.x+e.rx*(.06+.24*lx),iyy=G.ey+e.ry*(.1+.24*ly),sc=e.ir/P.irMax,r=P.iris.rad*sc;
-  c.save();E(c,e.x,G.ey,e.rx,e.ry);c.clip();c.drawImage(P.iris.img,ixx-r,iyy-r,r*2,r*2);c.restore()}}
+ if(ex==='idle'||ex==='ant'||ex==='atk')rp(c,eyesSprite(P,lx,ly),hd);
  rp(c,rigExpr(P,ex),hd);rp(c,P.top,hd);c.restore();
  const W=L.w,hx=W.hx+lag*.35,hyy=W.hy+lag;if(W.t!=='none'){c.save();c.translate(hx,hyy);c.rotate((W.a||0)+wa+lag*.015);if(W.sc!==1)c.scale(W.sc,W.sc);drawWeapon(c,W,t,a);muzzle(c,W,a,U.shot);if(stg===3&&!still&&TIP[W.t]){const [tx,ty]=TIP[W.t],R2=13+3*Math.sin(t*5+seed);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.3*Math.sin(t*5+seed);c.drawImage(glowSprite(U.shot),tx*1.25-R2,ty*1.25-R2,R2*2,R2*2);c.restore()}c.restore()}
- armHQ(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?8.5:6.5);
+ armLive(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?8.5:6.5);
  if(!(LOWFX&&!still))chFx(c,L,t,a);
  if(cov>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=cov;const R2=70;c.drawImage(glowSprite(U.shot||'#fff'),-R2,-60-R2,R2*2,R2*2);c.drawImage(glowSprite('#ffffff'),-R2*.6,-60-R2*.6,R2*1.2,R2*1.2);c.restore();
   if(mo<.35){c.save();c.globalAlpha=.85*cov;for(let i=0;i<6;i++){c.save();c.translate(RT3,-50);c.rotate(i/6*Math.PI*2+mo*6);petal(c,40*(1-.4*cov),12,'round','#fffbe0',PH_COL[Math.min(rank|0,5)]||'#ffd23f',.3);c.restore()}c.restore()}}

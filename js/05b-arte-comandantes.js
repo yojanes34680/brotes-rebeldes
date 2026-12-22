@@ -36,7 +36,7 @@ function drawCommander(c,k,x,y,sc,t,state,actP,face){if(!CMDS[k]||!GUARD[k])retu
   case 'hurt':{const f=1-p;rot=-.16*f;ix=-6*f+Math.sin(T*60)*3*f;sy*=1-.06*f;hr=.18*f;red=f;ex='stun';break}
   case 'intro':{const q=Math.min(1,p/.7);iy-=(1-q*q)*230;rot=(1-q)*.3;if(p>.7){const f=(p-.7)/.3,w=Math.sin(f*Math.PI)*(1-f);sy*=1-.18*w;sx*=1+.14*w;ex='cel';wa=-1.1*Math.sin(f*Math.PI)}else ex='ant';break}}
  if(ex==='idle'&&!still){const B=3.2+pHash(seed)*1.3,bp=(T+pHash(seed+1)*B)%B;if(bp<.13)ex='blink'}
- const S=sc*1.18,ph=T+seed;c.save();c.translate(x,y);c.scale(face*S,S);E(c,ix*.5,0,28,7);c.fillStyle='rgba(0,0,0,.32)';c.fill();
+ const S=sc*1.18,ph=T+seed;c.save();c.translate(x,y);c.scale(face*S,S);shadow(c,ix*.5,0,28,7,.32);
  if(aura>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,aura*.55);const R2=80;c.drawImage(glowSprite(C.col),-R2,-74-R2,R2*2,R2*2);c.restore()}
  c.translate(ix,iy);c.rotate(rot);c.scale(sx,sy);const dens=Math.abs(S)*DPR*1.15*Math.max(sx,sy);
  if(L.fx==='glow'&&!still){c.globalAlpha=.22+.1*Math.sin(T*2.5);circ(c,0,-66,56,L.fxc||'#fff');c.globalAlpha=1}
@@ -44,10 +44,10 @@ function drawCommander(c,k,x,y,sc,t,state,actP,face){if(!CMDS[k]||!GUARD[k])retu
  c.save();c.translate(-14,-46);c.rotate(lag*.03-wa*.2);c.translate(14,46);rp(c,P.armB,dens);c.restore();
  rp(c,P.legs,dens);c.save();c.translate(0,-8);c.scale(1+br*.012,1);c.translate(0,8);rp(c,P.torso,dens);c.restore();
  const hd=dens*HEAD_S;c.save();c.translate(RT3,NECK_Y+lag*.35);c.rotate(hr+lag*.012);c.scale(HEAD_S,HEAD_S);c.translate(-RT3,-NECK_Y);rp(c,P.head,hd);
- if(ex==='idle'||ex==='ant'||ex==='atk'){const G2=P.G,lx=still?.6:.6+Math.sin(ph*.7)*.3;for(const e of P.eyes){const ixx=e.x+e.rx*(.06+.24*lx),iyy=G2.ey+e.ry*.12,s2=e.ir/P.irMax,r=P.iris.rad*s2;c.save();E(c,e.x,G2.ey,e.rx,e.ry);c.clip();c.drawImage(P.iris.img,ixx-r,iyy-r,r*2,r*2);c.restore()}}
+ if(ex==='idle'||ex==='ant'||ex==='atk')rp(c,eyesSprite(P,still?.6:.6+Math.sin(ph*.7)*.3,0),hd);
  rp(c,rigExpr(P,ex),hd);rp(c,P.top,hd);c.restore();
  const W=L.w,hx=W.hx+lag*.35,hyy=W.hy+lag-(wa<0?-wa*8:0);if(W.t!=='none'){c.save();c.translate(hx,hyy);c.rotate((W.a||0)+wa+lag*.015);drawWeapon(c,W,T,a);c.restore()}
- armHQ(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?8.5:6.5);
+ armLive(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?8.5:6.5);
  if(!still&&!LOWFX)chFx(c,L,T,a);
  if(flash>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=flash;const R3=40,fy=hyy-40;c.drawImage(glowSprite('#ffffff'),hx-R3,fy-R3,R3*2,R3*2);c.drawImage(glowSprite(C.col),hx-R3*1.6,fy-R3*1.6,R3*3.2,R3*3.2);c.restore()}
  if(red>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=red*.7;c.drawImage(glowSprite('#ff3a2a'),-60,-130,120,130);c.restore()}

@@ -374,6 +374,7 @@ button.gem{border-color:#f0c8ff}
         Música <input type="range" id="vMus" min="0" max="100" oninput="setVol('mus',this)"><span class="vl" id="vMusL"></span>
         Efectos <input type="range" id="vFx" min="0" max="100" oninput="setVol('fx',this)"><span class="vl" id="vFxL"></span></span></div>
       <div class="opt"><label>Accesibilidad</label><button class="small tog" id="optFlash" onclick="toggleFlash()">Reducir destellos</button><button class="small tog" id="optCb" onclick="toggleCb()">Formas para daltonismo</button></div>
+      <div class="opt"><label>Gráficos</label><span id="optGfx" class="row" style="justify-content:flex-start"></span></div>
       <div class="opt"><label>Estilo de personajes</label><span id="optArt" class="row" style="justify-content:flex-start"></span></div>
       <div class="opt"><label>Tamaño de texto</label><span id="optTs" class="row" style="justify-content:flex-start"></span></div>
       <div class="opt"><label>Escenario</label><span id="optBio" class="row" style="justify-content:flex-start"></span></div>
@@ -514,6 +515,8 @@ button.gem{border-color:#f0c8ff}
     <div class="howto">
       <p><b>Plantar:</b> pulsa <b>Plantar</b> (o la barra espaciadora) para poner una planta al azar de tu mazo en una maceta libre. Cuesta 💧 rocío, y cada planta nueva cuesta 10 más que la anterior. Ganas rocío al eliminar insectos y al empezar cada oleada.</p>
       <p><b>Fusionar:</b> arrastra una planta sobre otra <b>del mismo tipo y nivel</b> (o tócalas una tras otra). Se convierten en <b>la misma planta en la fase siguiente</b>: más grande, con otro aspecto y más fuerte. Hay 5 fases (Brote, Bronce, Plata, Oro y Leyenda): cada una sube el daño, la fase 3 en adelante dispara más rápido, las fases 4 y 5 hacen golpes críticos y la fase 5 acelera a sus vecinas. <b>Mover:</b> arrastra una planta a una casilla vacía para moverla, o sobre otra distinta para intercambiarlas.</p>
+      <p><b>Bendiciones:</b> en Supervivencia y Campaña, cada 5 oleadas eliges 1 de 3 mejoras para esa partida (toca una carta o pulsa 1, 2 o 3).</p>
+      <p><b>Llamar oleada:</b> mientras quedan insectos puedes traer la siguiente antes de tiempo (botón o tecla N) y ganar rocío extra.</p>
       <p><b>Potenciar:</b> las cartas de abajo suben el daño de ese tipo de planta durante la partida (+25 % por nivel).</p>
       <p><b>Insectos:</b> recorren el sendero alrededor del tablero. Si uno llega al final pierdes un ❤️, y si llega un jefe pierdes todas. Cada 5 oleadas aparece un <b>jefe</b>: el Escarabajo Rinoceronte, la Reina Avispa (invoca mosquitos) o la Mantis Segadora (corta tus plantas).</p>
       <p><b>Duelo:</b> tú y la IA defendéis tableros paralelos contra las mismas oleadas. Pierde quien se quede antes sin corazones. A los 3:00 empieza el <b>Frenesí</b> y los insectos se vuelven más fuertes en cada oleada.</p>

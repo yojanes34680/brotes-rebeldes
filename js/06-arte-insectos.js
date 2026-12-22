@@ -10,4 +10,4 @@ const TINTF={h:'brightness(0) invert(1)',s:'hue-rotate(170deg) saturate(1.3) bri
 let LOWFX=false;
 // Todos los insectos se dibujan en vista 3/4 con tiras de 12 cuadros precalculadas (ver 08-render.js).
 function drawBug(c,k,x,y,s,t,ang,b){return drawBug3(c,k,x,y,s,t,ang,b)}
-function hpBar(c,x,y,w,f,col){rr(c,x-w/2,y,w,5,2,'#000b');rr(c,x-w/2+1,y+1,(w-2)*clamp(f,0,1),3,1.5,col||'#7f5')}
+function hpBar(c,x,y,w,f,col){c.fillStyle='#000b';c.fillRect(x-w/2,y,w,5);c.fillStyle=col||'#7f5';c.fillRect(x-w/2+1,y+1,(w-2)*clamp(f,0,1),3)}

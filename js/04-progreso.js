@@ -9,7 +9,7 @@ const SAVE_KEY=profKeys(PROF)[0],OLD_KEY=PROF?'brotes_rebeldes_none':'brotes_reb
 function defSave(){return{ver:4,name:'',coins:0,gems:0,up:{},premSkins:[],shopDay:'',shopBought:[],cleared:0,unlocked:['espina','hielo','fuego','rayo','rocio'],deck:['espina','hielo','fuego','rayo','rocio'],lv:{},bestSurv:0,daily:'',trophies:0,bestTrophies:0,season:null,tut:0,
  xp:0,cmd:null,cmds:null,cmdLv:{},decks:null,deckIdx:0,mainMode:'',chapC:[0,0],eventWeek:-1,waveSets:[],p2name:'Jugador 2',vs:{d1:0,c1:'',d2:0,c2:''},stars:{},mastery:{},sbx:{dew:1,inf:1,auto:0,hp:1},
  inv:{chests:{comun:0,raro:0,epico:0},gear:{fuerza:0,veloz:0,certero:0}},eq:{},relics:[],relEq:[],skins:{},skin:{},pass:{season:null,xp:0,claimed:[]},ladderWins:0,quests:{},ach:{},achSeen:[],seen:{},
- opts:{diff:1,spd:1,noFlash:false,vol:.8,mus:.5,fx:.8,cb:false,ts:0,art:0},stats:{played:{},won:{},kills:0,bestRank:1,pl:{},kk:{},mr:{}}}}
+ opts:{diff:1,spd:1,noFlash:false,vol:.8,mus:.5,fx:.8,cb:false,ts:0,art:0,gfx:0},stats:{played:{},won:{},kills:0,bestRank:1,pl:{},kk:{},mr:{}}}}
 const save=defSave();
 function loadInto(s){if(!s||typeof s!=='object')return;for(const k of Object.keys(save)){if(s[k]===undefined||s[k]===null&&save[k]!==null)continue;
  const d=save[k];if(d&&typeof d==='object'&&!Array.isArray(d)&&typeof s[k]==='object')Object.assign(d,s[k]);else save[k]=s[k]}}
