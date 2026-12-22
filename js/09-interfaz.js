@@ -76,7 +76,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(scene!=='game'||!G||
  const ct=controls();if(inR(x,y,ct.sum)){doAct({a:'s'});me.sel=-1;return}
  if(ct.cmd&&inR(x,y,ct.cmd)){doAct({a:'c'});return}
  if(V10()&&G.mode!=='sandbox'&&inR(x,y,compostR())){if(me.sel>=0){doAct({a:'sellU',i:me.sel});me.sel=-1}return}
- for(const cd of ct.cards)if(inR(x,y,cd)){doAct({a:'p',k:cd.k});return}
+ for(const cd of ct.cards){if(inR(x,y,cd.pb)){doAct({a:'p',k:cd.k});return}if(inR(x,y,cd)){doAct({a:'pick',k:cd.k});return}}
  const i=slotAt(me,x,y);if(i<0){me.sel=-1;return}
  if(me.sel>=0&&me.sel!==i&&placeAct(me,me.sel,i)){me.sel=-1;return}
  if(me.slots[i]){G.drag={from:i,x,y,sx:x,sy:y,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}else me.sel=-1});
@@ -102,7 +102,7 @@ function kbGame(e){if(G.paused||G.over)return;const c=e.code,mv={KeyW:[0,-1],Arr
   if(G.mode==='sandbox'&&G.sbx.rm){if(b.slots[i])doAct({a:'rm',i});return}
   if(G.mode==='sandbox'&&!b.slots[i]&&b.sel<0){doAct({a:'place',i,k:G.sbx.k,r:G.sbx.r});return}
   if(b.sel>=0&&b.sel!==i){if(auto){if(canMerge(b,b.sel,i))doAct({a:'m',i:b.sel,j:i});else if(!b.slots[i])doAct({a:'mv',i:b.sel,j:i})}else placeAct(b,b.sel,i);b.sel=-1}else b.sel=b.slots[i]&&b.sel!==i?i:-1;return}
- const d=/^Digit([1-9])$/.exec(c);if(d){const n=+d[1]-1;if(auto){if(n<5)doAct({a:'buy',i:n})}else if(b.deck[n])doAct({a:'p',k:b.deck[n]});return}
+ const d=/^Digit([1-9])$/.exec(c);if(d){const n=+d[1]-1;if(auto){if(n<5)doAct({a:'buy',i:n})}else if(b.deck[n])doAct({a:e.shiftKey?'pick':'p',k:b.deck[n]});return}
  if(auto){if(c==='KeyR')doAct({a:'rr'});else if(c==='KeyG')doAct({a:'go'});else if(c==='KeyX'&&b.sel>=0){doAct({a:'sell',i:b.sel});b.sel=-1}}
  else if(c==='KeyX'&&V10()&&G.mode!=='sandbox'){if(b.sel>=0){doAct({a:'sellU',i:b.sel});b.sel=-1}}
  else if(G.mode==='sandbox'){if(c==='KeyN')doAct({a:'wave'});else if(c==='KeyX')G.sbx.rm=!G.sbx.rm;else if(c==='KeyT'){G.sbx.k=ALL[(ALL.indexOf(G.sbx.k)+1)%ALL.length]}}}

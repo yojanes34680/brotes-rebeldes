@@ -13,6 +13,11 @@ function slotAt(b,x,y){const c=Math.floor((x-b.bx)/b.cs),r=Math.floor((y-b.by)/b
 function unitDmg(b,u){return UT[u.k].dmg*u.rank*(1+.12*(u.rank-1))*(1+.1*(b.lvl(u.k)-1))*(1+.25*((b.power[u.k]||1)-1))*(b.cmd==='poda'&&(u.k==='espina'||u.k==='trampa')?1.15:1)*(1+.12*gc(b,u.k,'fuerza'))*(b.rel.includes('petalo')?1.05:1)*(b.upD||1)*(PHV()?PH_D[Math.min(u.rank,5)]:1)}
 function summon(b){const free=b.slots.map((s,i)=>s?-1:i).filter(i=>i>=0),cs=b.cmd==='reina'?Math.max(5,b.cost-5):b.cost;if(!free.length||b.dew<cs)return false;
  const i=spick(free);b.dew-=cs;b.cost+=b.cmd==='polen'?8:10;const k=spick(b.deck);b.slots[i]={k,rank:1,cd:.2+sr()*.6,gen:6,pop:.3};b.pl[k]=(b.pl[k]||0)+1;if(audible(b))sfx('plant');return true}
+// Elegir personaje (v:11): tocar su carta lo planta en una casilla libre; cuesta el doble que PLANTAR al azar.
+const summonCost=b=>b.cmd==='reina'?Math.max(5,b.cost-5):b.cost,pickCost=b=>2*summonCost(b);
+function pickPlant(b,k){const free=b.slots.map((s,i)=>s?-1:i).filter(i=>i>=0),cs=pickCost(b);if(!b.deck.includes(k)||!free.length||b.dew<cs)return false;
+ const i=spick(free);b.dew-=cs;b.cost+=b.cmd==='polen'?8:10;b.slots[i]={k,rank:1,cd:.2+sr()*.6,gen:6,pop:.4};b.pl[k]=(b.pl[k]||0)+1;if(audible(b))sfx('plant');
+ const [x,y]=slotXY(b,i);for(let q=0;q<10;q++)b.fx.push({type:'spark',x,y,vx:rand(-90,90),vy:rand(-150,-40),life:.55,col:(UT[k]&&UT[k].shot)||'#c8ff8a'});return true}
 // ===================== EVOLUCIÓN POR FASES (partidas v:6, fuera de la Auto-batalla) =====================
 // Fusionar dos unidades iguales de la misma fase da la MISMA unidad en la fase siguiente (máximo fase 5).
 // Cada fase es más grande, cambia de aspecto y mejora: daño, cadencia, críticos (fase 4-5) y aura de velocidad (fase 5).
@@ -73,7 +78,7 @@ function placeAct(b,i,j,p){const A=x=>doAct(p?Object.assign(x,{p}):x);if(canMerg
 function merge(b,i,j){if(!canMerge(b,i,j))return false;const r=b.slots[j].rank+1;b.slots[i]=null;b.slots[j]={k:G&&(G.mode==='auto'||PHV())?b.slots[j].k:spick(b.deck),rank:r,cd:.3,gen:6,pop:.4};if(!b.isAI&&r>(b.maxR||1))b.maxR=r;if(audible(b))sfx('merge',r);const nk=b.slots[j].k;if(r>(b.mr[nk]||0))b.mr[nk]=r;
  const [x,y]=slotXY(b,j);for(let n=0;n<10;n++)b.fx.push({type:'spark',x,y,vx:rand(-120,120),vy:rand(-160,40),life:.5,col:RANKCOL[r]});return true}
 function powerCost(b,k){return 100*(b.power[k]||1)}
-function powerUp(b,k){const l=b.power[k]||1;if(l>=5||b.dew<powerCost(b,k))return false;b.dew-=powerCost(b,k);b.power[k]=l+1;if(audible(b))sfx('power');return true}
+function powerUp(b,k){const l=b.power[k]||1;if(l>=5||b.dew<powerCost(b,k))return false;b.dew-=powerCost(b,k);b.power[k]=l+1;if(audible(b))sfx('power');b.slots.forEach((u,i)=>{if(!u||u.k!==k)return;const [x,y]=slotXY(b,i);u.pop=.4;b.fx.push({type:'txt',x,y:y-b.cs*.3,s:'⬆ Nv '+(l+1),life:.9,col:'#ffe14a'})});return true}
 
 function spawnBug(b,k,hpm,d){const B=BUGS[k];const ins={k,def:B,d:d||0,hp:B.hp*hpm,max:B.hp*hpm,t:rand(0,9),slowT:0,pT:0,pDps:0,hit:0,sumT:6,cutT:8,dead:false,
  armor:(B.armor||0)+((G&&G.o&&G.o.armorAdd)||0),curlT:9,curl:0,dustT:8,healT:7};b.insects.push(ins);return ins}
@@ -206,7 +211,7 @@ function aiAct(b){
 // Kit del jugador (equipo, reliquias, aspectos) aplicado a un tablero.
 function applyKit(b,gear,rel,skin){b.gear=gear||{};b.rel=rel||[];b.skin=skin||{};if(b.rel.includes('semilla'))b.dew+=30;if(b.rel.includes('corteza'))b.shield=1;if(b.rel.includes('caracol'))b.slowRel=.95}
 // Perfil de estilo para el Rival espejo, sacado de las acciones grabadas en una repetición.
-function mirrorProfile(r){const n={s:0,m:0,p:0,c:0};for(const a of r.acts)n[a.a]=(n[a.a]||0)+1;const last=r.acts.length?r.acts[r.acts.length-1].f:3600,min=Math.max(.5,last/3600);
+function mirrorProfile(r){const n={s:0,m:0,p:0,c:0};for(const a of r.acts)n[a.a]=(n[a.a]||0)+1;n.s+=n.pick||0;const last=r.acts.length?r.acts[r.acts.length-1].f:3600,min=Math.max(.5,last/3600);
  const apm=(n.s+n.m+n.p+n.c)/min,o=r.o;
  return{name:r.name||'Jardín',date:r.date,deck:o.deck.slice(),cmd:o.cmd||null,cmdLv:o.cmdLv||1,gear:o.gear||{},rel:o.rel||[],skin:o.skin||{},lv:o.lv||{},
   skill:Math.round(clamp(.35+apm/50,.35,1.05)*100)/100,mergeP:Math.round(clamp(n.m/Math.max(1,n.s+n.m)*1.6,.2,.95)*100)/100,
@@ -343,14 +348,14 @@ function startDaily(){current=startDaily;let seed=0;for(const ch of dayKey())see
  let deck=save.deck.slice();if(mods.includes('sorpresa'))deck=ORDER.slice().sort(()=>rng()-.5).slice(0,5);
  newGame(baseOpts('daily',{seed,target:12,deck,spd:mods.includes('rapidos')?1.3:1,hpBase:mods.includes('blindados')?1.4:1,dew:mods.includes('rico')?300:100,interval:mods.includes('frenesi')?16:22}));
  banner('Desafío diario',TX(T('Sobrevive 12 oleadas')+' · '+mods.map(k=>T(MODS[k])).join(' · ')),4)}
-const TUT=['Pulsa PLANTAR (o la barra espaciadora) dos veces para poner dos plantas.','Arrastra una planta sobre otra igual para fusionarlas: sube a la fase 2. También puedes arrastrarla a otra casilla para moverla.','Toca la carta de abajo (⬆) para potenciar ese tipo de planta. Te regalamos 💧100.','¡Bien! Ahora defiende 5 oleadas. La 5.ª trae un jefe: sigue plantando y fusionando.'];
+const TUT=['Pulsa PLANTAR (o la barra espaciadora) dos veces para poner dos plantas.','Arrastra una planta sobre otra igual para fusionarlas: sube a la fase 2. También puedes arrastrarla a otra casilla para moverla.','Toca el botón ⬆ que está bajo la carta para potenciar ese tipo de planta. Te regalamos 💧100.','¡Bien! Ahora defiende 5 oleadas. La 5.ª trae un jefe: sigue plantando y fusionando.'];
 function startTutorial(){current=startTutorial;newGame(baseOpts('tutorial',{deck:['espina'],lv:{},dew:200,target:5,hpBase:.7,speed:1,cmd:null,gear:{},rel:[]}));G.tut=0;banner('Tutorial','Aprende lo básico en 4 pasos',2.2)}
 function startReplay(r){current=()=>startReplay(r);newGame(JSON.parse(JSON.stringify(r.o)));G.replay=r;G.introT=0;G.speed=1;banner('🎬 Repetición',`${modeLabel(r.o)} · ${r.date}`,2)}
 function modeLabel(o){if(o.mode==='campaign')return `Campaña · ${CHAPTERS[o.ch||0].n} ${(o.lvl||0)+1}`;if(o.mode==='event'){const e=EVENTS.find(x=>x.id===o.event);return `Evento · ${e?e.n:''}`}
  if(o.mode==='mirror'&&o.mirror)return `Rival espejo · ${o.mirror.name}`;return MODE_N[o.mode]||o.mode}
 // Acciones del jugador: se aplican y, si funcionan, se graban con el número de paso para la repetición.
 function applyAct(a){if(G.mode==='auto')return autoAct(a);const me=G.boards[a.p||0];
- if(a.a==='boon')return V11()&&pickBoon(a.i);if(G.pick)return false;if(a.a==='early')return earlyWave();
+ if(a.a==='boon')return V11()&&pickBoon(a.i);if(G.pick)return false;if(a.a==='early')return earlyWave();if(a.a==='pick')return V11()&&pickPlant(me,a.k);
  if(G.mode==='sandbox'){
   if(a.a==='place'){if(me.slots[a.i]||!UT[a.k])return false;me.slots[a.i]={k:a.k,rank:clamp(a.r|0,1,PHV()?PH_MAX:7),cd:.3,gen:6,pop:.4};return true}
   if(a.a==='rm'){if(!me.slots[a.i])return false;me.slots[a.i]=null;return true}

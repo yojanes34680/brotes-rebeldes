@@ -41,13 +41,13 @@ function drawCommander(c,k,x,y,sc,t,state,actP,face){if(!CMDS[k]||!GUARD[k])retu
  c.translate(ix,iy);c.rotate(rot);c.scale(sx,sy);const dens=Math.abs(S)*DPR*1.15*Math.max(sx,sy);
  if(L.fx==='glow'&&!still){c.globalAlpha=.22+.1*Math.sin(T*2.5);circ(c,0,-66,56,L.fxc||'#fff');c.globalAlpha=1}
  if(P.back){c.save();c.translate(0,-55);c.rotate(-lag*.015);c.translate(0,55);rp(c,P.back,dens);c.restore()}
- c.save();c.translate(-14,-46);c.rotate(lag*.03-wa*.2);c.translate(14,46);rp(c,P.armB,dens);c.restore();
- rp(c,P.legs,dens);c.save();c.translate(0,-8);c.scale(1+br*.012,1);c.translate(0,8);rp(c,P.torso,dens);c.restore();
- const hd=dens*HEAD_S;c.save();c.translate(RT3,NECK_Y+lag*.35);c.rotate(hr+lag*.012);c.scale(HEAD_S,HEAD_S);c.translate(-RT3,-NECK_Y);rp(c,P.head,hd);
+ c.save();c.scale(BODY_S,BODY_S);c.save();c.translate(-14,-46);c.rotate(lag*.03-wa*.2);c.translate(14,46);rp(c,P.armB,dens*BODY_S);c.restore();
+ rp(c,P.legs,dens*BODY_S);c.save();c.translate(0,-8);c.scale(1+br*.012,1);c.translate(0,8);rp(c,P.torso,dens*BODY_S);c.restore();c.restore();
+ const hd=dens*HEAD_S;c.save();c.translate(RT3,NECK_Y*BODY_S+3+lag*.35);c.rotate(hr+lag*.012);c.scale(HEAD_S,HEAD_S);c.translate(-RT3,-NECK_Y);rp(c,P.head,hd);
  if(ex==='idle'||ex==='ant'||ex==='atk')rp(c,eyesSprite(P,still?.6:.6+Math.sin(ph*.7)*.3,0),hd);
  rp(c,rigExpr(P,ex),hd);rp(c,P.top,hd);c.restore();
- const W=L.w,hx=W.hx+lag*.35,hyy=W.hy+lag-(wa<0?-wa*8:0);if(W.t!=='none'){c.save();c.translate(hx,hyy);c.rotate((W.a||0)+wa+lag*.015);drawWeapon(c,W,T,a);c.restore()}
- armLive(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?8.5:6.5);
+ const W=L.w,hx=W.hx+lag*.35,hyy=W.hy+lag-(wa<0?-wa*8:0);c.save();c.scale(BODY_S,BODY_S);if(W.t!=='none'){c.save();c.translate(hx,hyy);c.rotate((W.a||0)+wa+lag*.015);drawWeapon(c,W,T,a);c.restore()}
+ armLive(c,13,-46,hx,hyy,L.arm,L.b.t==='bulky'?9.5:7.6);c.restore();
  if(!still&&!LOWFX)chFx(c,L,T,a);
  if(flash>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=flash;const R3=40,fy=hyy-40;c.drawImage(glowSprite('#ffffff'),hx-R3,fy-R3,R3*2,R3*2);c.drawImage(glowSprite(C.col),hx-R3*1.6,fy-R3*1.6,R3*3.2,R3*3.2);c.restore()}
  if(red>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=red*.7;c.drawImage(glowSprite('#ff3a2a'),-60,-130,120,130);c.restore()}

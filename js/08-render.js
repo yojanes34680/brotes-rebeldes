@@ -2,9 +2,9 @@
 "use strict";
 // ============ LAYOUT ============
 function controls(){const b=G.boards[0];
- if(G.duel)return{sum:{x:150,y:418,w:180,h:64},dew:{x:18,y:426,w:120,h:48},cards:b.deck.map((k,i)=>({k,x:18+i*86,y:494,w:80,h:96})),cmd:b.cmd?{x:340,y:418,w:96,h:64}:null};
+ if(G.duel)return{sum:{x:150,y:418,w:180,h:64},dew:{x:18,y:426,w:120,h:48},cards:b.deck.map((k,i)=>({k,x:18+i*86,y:488,w:80,h:78,pb:{x:18+i*86,y:569,w:80,h:28}})),cmd:b.cmd?{x:340,y:418,w:96,h:64}:null};
  const many=b.deck.length>5;
- return{sum:{x:640,y:504,w:250,h:84},dew:{x:640,y:458,w:250,h:38},cards:b.deck.map((k,i)=>({k,x:many?60+i*71:70+i*104,y:500,w:many?66:96,h:92})),cmd:b.cmd?{x:812,y:262,w:142,h:182}:null}}
+ return{sum:{x:640,y:504,w:250,h:84},dew:{x:640,y:458,w:250,h:38},cards:b.deck.map((k,i)=>{const x=many?60+i*71:70+i*104,w=many?66:96;return{k,x,y:478,w,h:88,pb:{x,y:569,w,h:28}}}),cmd:b.cmd?{x:812,y:262,w:142,h:182}:null}}
 function drawCmd(c,b,r,t,key){key=key||'Q';const C=CMDS[b.cmd],ready=b.cmdCd<=0,big=r.h>100;
  rr(c,r.x,r.y,r.w,r.h,14,ready?'rgba(58,42,8,.85)':'rgba(0,0,0,.65)',ready?C.col:'#3a5a48',ready?3+Math.sin(t*6):2);
  const x0=r.x+r.w/2,y0=r.y+(big?50:r.h/2),rad=big?34:25;circ(c,x0,y0,rad,ready?'#1d3326':'#111');
@@ -525,15 +525,17 @@ function sbxDown(x,y){const S=G.sbx,me=G.boards[0];
  const i=slotAt(me,x,y);if(i>=0){if(S.rm){if(me.slots[i])doAct({a:'rm',i});return true}if(!me.slots[i]&&me.sel<0){doAct({a:'place',i,k:S.k,r:S.r});return true}}
  return false}
 // ===== Duelo local de 2 personas =====
-function controlsP2(){const b=G.boards[1];return{sum:{x:650,y:418,w:180,h:64},dew:{x:518,y:426,w:120,h:48},cards:b.deck.map((k,i)=>({k,x:518+i*86,y:494,w:80,h:96})),cmd:b.cmd?{x:840,y:418,w:96,h:64}:null}}
-// Tarjeta de potenciación: color de la rareza, icono del rol, 5 puntos de nivel y precio.
-function powerCard(c,b,cd,t,art){const l=b.power[cd.k]||1,cost=powerCost(b,cd.k),ok=l<5&&b.dew>=cost,U=UT[cd.k],T2=TIERS[tierOf(cd.k)],R=ROLES[U.r]||{ic:''},d=densOf(c);
+function controlsP2(){const b=G.boards[1];return{sum:{x:650,y:418,w:180,h:64},dew:{x:518,y:426,w:120,h:48},cards:b.deck.map((k,i)=>({k,x:518+i*86,y:488,w:80,h:78,pb:{x:518+i*86,y:569,w:80,h:28}})),cmd:b.cmd?{x:840,y:418,w:96,h:64}:null}}
+// Tarjeta de cada personaje: tocarla lo planta (precio en la carta); el botón ⬆ de abajo lo potencia.
+function powerCard(c,b,cd,t,art){const l=b.power[cd.k]||1,cost=powerCost(b,cd.k),ok=l<5&&b.dew>=cost,pc=pickCost(b),can=b.dew>=pc&&b.slots.some(u=>!u),U=UT[cd.k],T2=TIERS[tierOf(cd.k)],R=ROLES[U.r]||{ic:''},d=densOf(c);
  blit(c,spr('card|'+[cd.k,cd.w,cd.h,d].join(),-2,-2,cd.w+4,cd.h+4,d,g=>{g.beginPath();if(g.roundRect)g.roundRect(0,0,cd.w,cd.h,13);else g.rect(0,0,cd.w,cd.h);g.fillStyle=LG(g,0,0,0,cd.h,[cshift(T2.col,-.45),cshift(T2.col,-.7),'#132016']);g.fill();g.lineWidth=3;g.strokeStyle=T2.col;g.stroke();
-   const sh=U.shot||'#ffffff';E(g,cd.w/2,cd.h*.4,cd.w*.42,cd.h*.3);g.fillStyle=RG(g,cd.w/2,cd.h*.4,cd.w*.45,[sh+'66',sh+'00'],cd.w/2,cd.h*.4);g.fill()}),cd.x,cd.y);
- if(art)drawUnit(c,cd.k,cd.x+cd.w/2,cd.y+cd.h*.37,.52,t,0,0,b.skin[cd.k]);
+   const sh=U.shot||'#ffffff';E(g,cd.w/2,cd.h*.4,cd.w*.42,cd.h*.3);g.fillStyle=RG(g,cd.w/2,cd.h*.4,cd.w*.45,[sh+'b0',sh+'00'],cd.w/2,cd.h*.4);g.fill()}),cd.x,cd.y);
+ if(art)drawUnit(c,cd.k,cd.x+cd.w/2,cd.y+cd.h*.39,cd.h*.0056,t,0,0,b.skin[cd.k]);
+ if(!can){c.fillStyle='rgba(4,10,6,.5)';c.fillRect(cd.x+2,cd.y+2,cd.w-4,cd.h-4)}
  txt(c,R.ic,cd.x+12,cd.y+12,12,'#fff');for(let i=0;i<5;i++)dot(c,cd.x+cd.w-8,cd.y+9+i*7,2.6,2.6,i<l?'#ffe14a':'#3a4a34');
- rr(c,cd.x+4,cd.y+cd.h-26,cd.w-8,22,8,l>=5?'#6a5a22':ok?'#2d8a3a':'#3a4a44',ok?'#b8ff9a':'#00000055',1.5);
- if(l>=5)txt(c,'MÁX',cd.x+cd.w/2,cd.y+cd.h-15,13,'#ffe14a','center','#000');else txt(c,`⬆ 💧${cost}`,cd.x+cd.w/2,cd.y+cd.h-15,13,ok?'#fff':'#9ab0a4','center','#000')}
+ rr(c,cd.x+8,cd.y+cd.h-20,cd.w-16,17,8,can?'#2d8a3a':'#3a4a44',can?'#b8ff9a':'#00000055',1.5);txt(c,`💧${pc}`,cd.x+cd.w/2,cd.y+cd.h-11,12,can?'#fff':'#9ab0a4','center','#000');
+ const p=cd.pb;rr(c,p.x+1,p.y,p.w-2,p.h-1,9,l>=5?'#6a5a22':ok?'#2d6fd6':'#34465a',ok?'#bfe0ff':'#00000055',1.5);
+ if(l>=5)txt(c,'MÁX',p.x+p.w/2,p.y+p.h/2,13,'#ffe14a','center','#000');else txt(c,`⬆ 💧${cost}`,p.x+p.w/2,p.y+p.h/2,13,ok?'#fff':'#9ab0c4','center','#000')}
 function drawCtl(c,b,ct,t){const sm=ct.sum,free=b.slots.some(s=>!s),can=b.dew>=b.cost&&free;
  rr(c,sm.x,sm.y,sm.w,sm.h,16,can?'#3fa04a':'#4a5a50',can?'#1d5a24':'#2a3a30',4);txt(c,free?'PLANTAR':'TABLERO LLENO',sm.x+sm.w/2,sm.y+sm.h*.32,18,'#fff','center','#0006');
  drop(c,sm.x+sm.w/2-24,sm.y+sm.h*.7,.8);txt(c,b.cost,sm.x+sm.w/2+10,sm.y+sm.h*.7,18,'#fff','center','#0006');
@@ -556,7 +558,7 @@ function vsDown(x,y,e){const p=x>=500?1:0,b=G.boards[p],ct=p?controlsP2():contro
  if(inR(x,y,ct.sum)){doAct({a:'s',p});b.sel=-1;return}
  if(ct.cmd&&inR(x,y,ct.cmd)){doAct({a:'c',p});return}
  if(!p&&V10()&&inR(x,y,compostR())){if(b.sel>=0){doAct({a:'sellU',i:b.sel});b.sel=-1}return}
- for(const cd of ct.cards)if(inR(x,y,cd)){doAct({a:'p',k:cd.k,p});return}
+ for(const cd of ct.cards){if(inR(x,y,cd.pb)){doAct({a:'p',k:cd.k,p});return}if(inR(x,y,cd)){doAct({a:'pick',k:cd.k,p});return}}
  const i=slotAt(b,x,y);if(i<0){b.sel=-1;return}G.cur[p]=i;
  if(b.sel>=0&&b.sel!==i&&doAct({a:'m',i:b.sel,j:i,p})){b.sel=-1;return}
  if(b.slots[i]){G.drag={from:i,x,y,sx:x,sy:y,moved:false,p};try{cv.setPointerCapture(e.pointerId)}catch(_){}}else b.sel=-1}
@@ -583,7 +585,7 @@ function drawBoonPick(c,g,t){if(!g.pick||g.replay)return;g.pickAt=g.pickAt||t||1
   txt(c,String(i+1),r.x+18,yy+18,13,'#9ab')});c.restore()}
 function wrapLines(s,maxW,size){TXM.font=`bold ${size}px "Segoe UI",system-ui,sans-serif`;const out=[];let line='';for(const w of s.split(' ')){const t=line?line+' '+w:w;if(line&&TXM.measureText(t).width>maxW){out.push(line);line=w}else line=t}if(line)out.push(line);return out}
 // Bendiciones ya conseguidas, en una fila bajo el jardín.
-function drawBoonRow(c,me){if(!me.got||!me.got.length)return;const list=me.got.slice(-14),x0=196;rr(c,x0-14,475,list.length*24+6,22,10,'rgba(10,20,14,.7)');list.forEach((id,i)=>txt(c,BOONS[id].ic,x0+i*24,486,14,'#fff'))}
+function drawBoonRow(c,me){if(!me.got||!me.got.length)return;const list=me.got.slice(-18),rows=Math.ceil(list.length/6),y0=386-rows*22;rr(c,8,y0-2,6*22+8,rows*22+4,10,'rgba(10,20,14,.7)');list.forEach((id,i)=>txt(c,BOONS[id].ic,23+(i%6)*22,y0+10+Math.floor(i/6)*22,14,'#fff'))}
 // Aviso de fusión: una flecha sobre las plantas que tienen pareja para fusionarse.
 function drawMergeHints(c,b,t){if(!PHV()||b.isAI)return;const n={};for(const u of b.slots)if(u&&u.rank<PH_MAX){const k=u.k+u.rank;n[k]=(n[k]||0)+1}const sc=b.cs/96,d=densOf(c);
  const ic=spr('hint|merge|'+d,-10,-10,20,20,d,g=>{g.beginPath();g.arc(0,0,8.5,0,7);g.fillStyle='#2a7a2a';g.fill();g.strokeStyle='#d8ffc0';g.lineWidth=1.6;g.stroke();g.beginPath();g.moveTo(0,-4.5);g.lineTo(4.5,1);g.lineTo(1.6,1);g.lineTo(1.6,4.5);g.lineTo(-1.6,4.5);g.lineTo(-1.6,1);g.lineTo(-4.5,1);g.closePath();g.fillStyle='#fff';g.fill()});
@@ -669,6 +671,7 @@ function draw0(){const c=cx,g=G,t=g.t;drawBiomeBg(c,g,t);if(g.mode==='auto')retu
  drop(c,sm.x+sm.w/2-24,sm.y+sm.h*.7,.8);txt(c,me.cost,sm.x+sm.w/2+10,sm.y+sm.h*.7,duel?18:20,'#fff','center','#0006');
  const dw=ct.dew;rr(c,dw.x,dw.y,dw.w,dw.h,14,'#000a');drop(c,dw.x+24,dw.y+dw.h/2,1);txt(c,Math.floor(me.dew),dw.x+dw.w/2+14,dw.y+dw.h/2,24,'#bfeaff');
  const iP=g.introT>0?introP(g):1;ct.cards.forEach((cd,ci)=>powerCard(c,me,cd,t,iP>=.87+ci*.02));
+ if(!duel&&!g.replay)txt(c,'Toca un personaje para plantarlo · ⬆ lo potencia',96,ct.cards[0].y-10,11,'#f4ffe8','left','#000');
  rr(c,BTN_PAUSE.x,BTN_PAUSE.y,BTN_PAUSE.w,BTN_PAUSE.h,10,'#e8dcc0','#6a4a22',2);c.fillStyle='#333';c.fillRect(BTN_PAUSE.x+15,BTN_PAUSE.y+11,6,18);c.fillRect(BTN_PAUSE.x+25,BTN_PAUSE.y+11,6,18);
  if(!duel||g.replay){rr(c,BTN_SPEED.x,BTN_SPEED.y,BTN_SPEED.w,BTN_SPEED.h,10,g.speed>1?'#ffcf4a':'#e8dcc0','#6a4a22',2);txt(c,'x'+g.speed,BTN_SPEED.x+23,BTN_SPEED.y+20,16,'#333')}
  if(ct.cmd&&g.mode!=='sandbox'){if(duel)drawCmd(c,me,ct.cmd,t);else drawCmdTower(c,me,ct.cmd,t)}
